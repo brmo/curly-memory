@@ -79,7 +79,7 @@ async def search_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_text(f"Search failed: {e}")
         return
 
-    items = result.get("items", [])
+    items = result.get("data", [])
     if not items:
         await update.message.reply_text("No results found.")
         return
@@ -88,8 +88,12 @@ async def search_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     for item in items[:20]:
         tid = item.get("id", "")
         title = item.get("title", "Unknown")
-        size = item.get("size", 0)
-        size_gb = size / (1024**3)
+        size_str = item.get("size", "0")
+        try:
+            size_bytes = int(size_str)
+        except (ValueError, TypeError):
+            size_bytes = 0
+        size_gb = size_bytes / (1024**3)
         label = f"{title[:40]} ({size_gb:.2f} GB)"
         keyboard.append(
             [InlineKeyboardButton(label, callback_data=f"dl:{tid}")]
@@ -109,10 +113,19 @@ async def callback_query_handler(update: Update, context: ContextTypes.DEFAULT_T
         return
 
     torrent_id = data.split(":", 1)[1]
-    await query.answer("Fetching torrent...")
+    await query.answer("Fetching torrent info...")
 
     try:
-        torrent_bytes = await mam.download_torrent_file(torrent_id)
+        info = await mam.get_torrent_info(torrent_id)
+        results = info.get("data", [])
+        if not results:
+            await query.edit_message_text("Torrent not found.")
+            return
+        dl_hash = results[0].get("dl", "")
+        if not dl_hash:
+            await query.edit_message_text("No download hash available for this torrent.")
+            return
+        torrent_bytes = await mam.download_torrent_file(dl_hash)
     except Exception as e:
         logger.error(f"Failed to download torrent file: {e}")
         await query.edit_message_text(f"Failed to fetch torrent: {e}")
