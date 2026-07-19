@@ -1,0 +1,26 @@
+services:
+  bot:
+    build: .
+    container_name: mam-bot
+    restart: unless-stopped
+    env_file:
+      - .env
+    depends_on:
+      - qbittorrent
+
+  qbittorrent:
+    image: linuxserver/qbittorrent:latest
+    container_name: qbittorrent
+    restart: unless-stopped
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=UTC
+      - QBITTORRENT_USERNAME=admin
+      - QBITTORRENT_PASSWORD=adminadmin
+    volumes:
+      - ./qbittorrent/config:/config
+      - ./qbittorrent/downloads:/downloads
+    ports:
+      - "8080:8080"
+      - "6881:6881"

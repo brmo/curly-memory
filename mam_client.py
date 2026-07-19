@@ -9,6 +9,10 @@ class MAMClient:
         self.base_url = MAM_API_URL
         self.headers = {"Authorization": self.api_key, "Content-Type": "application/json"}
 
+    def update_api_key(self, api_key: str):
+        self.api_key = api_key
+        self.headers = {"Authorization": self.api_key, "Content-Type": "application/json"}
+
     async def search(self, query: str, categories: Optional[str] = None) -> dict:
         params = {"tor": {"text": query}}
         if categories:

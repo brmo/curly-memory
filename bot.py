@@ -48,6 +48,22 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 
 @restricted
+async def set_mam_key(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    args = context.args
+    if not args or len(args) != 1:
+        await update.message.reply_text("Usage: /setmamkey <your_mam_api_key>")
+        return
+
+    new_key = args[0].strip()
+    if not new_key:
+        await update.message.reply_text("API key cannot be empty.")
+        return
+
+    mam.update_api_key(new_key)
+    await update.message.reply_text("MAM API key updated successfully.")
+
+
+@restricted
 async def search_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.message.text.strip()
     if not query:
@@ -128,6 +144,7 @@ async def post_shutdown(application: Application):
 def main():
     application = Application.builder().token(TELEGRAM_BOT_TOKEN).post_init(post_init).post_shutdown(post_shutdown).build()
     application.add_handler(CommandHandler("start", start))
+    application.add_handler(CommandHandler("setmamkey", set_mam_key))
     application.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, search_handler))
     application.add_handler(CallbackQueryHandler(callback_query_handler))
     application.run_polling()
